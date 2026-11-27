@@ -1,28 +1,31 @@
 #include "game.h"
+
 #include <cstdlib>
-#include <string>
 #include <ctime>
+#include <string>
 
 Game::Game()
     : window(sf::VideoMode(800, 600), "Space Shooter")
 {
     window.setFramerateLimit(60);
 
-    // Load player image
+    std::srand(static_cast<unsigned int>(std::time(nullptr)));
+
+    // Load player texture
     if (!playerTexture.loadFromFile("assets/player.png"))
     {
         window.close();
         return;
     }
 
-    // Load enemy image
+    // Load enemy texture
     if (!enemyTexture.loadFromFile("assets/enemy.png"))
     {
         window.close();
         return;
     }
 
-    // Set player image
+    // Setup player sprite
     player.setTexture(playerTexture);
 
     player.setScale(
@@ -31,10 +34,9 @@ Game::Game()
     );
 
     player.setPosition(375, 520);
-
-    std::srand(static_cast<unsigned int>(std::time(nullptr)));
 }
 
+// Main game loop
 void Game::run()
 {
     while (window.isOpen())
@@ -52,6 +54,7 @@ void Game::run()
     }
 }
 
+// Handle keyboard and window events
 void Game::processEvents()
 {
     sf::Event event;
@@ -59,7 +62,9 @@ void Game::processEvents()
     while (window.pollEvent(event))
     {
         if (event.type == sf::Event::Closed)
+        {
             window.close();
+        }
 
         if (!gameOver &&
             event.type == sf::Event::KeyPressed &&
@@ -70,9 +75,11 @@ void Game::processEvents()
     }
 }
 
+// Update game objects
 void Game::update(float deltaTime)
 {
-    // Player movement
+    // PLAYER MOVEMENT
+
     if (sf::Keyboard::isKeyPressed(sf::Keyboard::Left) ||
         sf::Keyboard::isKeyPressed(sf::Keyboard::A))
     {
@@ -88,63 +95,85 @@ void Game::update(float deltaTime)
     // Keep player inside window
 
     if (player.getPosition().x < 0)
+    {
         player.setPosition(0, player.getPosition().y);
+    }
 
     if (player.getPosition().x + player.getGlobalBounds().width > 800)
+    {
         player.setPosition(
             800 - player.getGlobalBounds().width,
             player.getPosition().y
         );
+    }
 
-    // Move bullets
+    // MOVE BULLETS
+
     for (auto& bullet : bullets)
     {
         bullet.move(0, -bulletSpeed * deltaTime);
     }
 
-    // Remove bullets outside the screen
-    for (int i = bullets.size() - 1; i >= 0; i--)
+    // Remove bullets outside screen
+
+    for (int i = static_cast<int>(bullets.size()) - 1; i >= 0; i--)
     {
         if (bullets[i].getPosition().y < 0)
+        {
             bullets.erase(bullets.begin() + i);
+        }
     }
 
-    // Spawn enemies
+    // SPAWN ENEMIES
+
     if (enemyClock.getElapsedTime().asSeconds() > 1.0f)
     {
         spawnEnemy();
         enemyClock.restart();
     }
 
-    // Move enemies
+    // MOVE ENEMIES
+
     for (auto& enemy : enemies)
     {
         enemy.move(0, enemySpeed * deltaTime);
 
-        // Enemy reaches player area
         if (enemy.getPosition().y > 570)
         {
             gameOver = true;
-            window.setTitle("GAME OVER! Final Score: " +
-                std::to_string(score));
+
+            window.setTitle(
+                "GAME OVER | Final Score: " + std::to_string(score)
+            );
+
+            break;
         }
     }
 
-    // Bullet and enemy collision
-    for (int i = enemies.size() - 1; i >= 0; i--)
+    if (gameOver)
+        return;
+
+    // BULLET AND ENEMY COLLISION
+
+    for (int i = static_cast<int>(enemies.size()) - 1; i >= 0; i--)
     {
-        for (int j = bullets.size() - 1; j >= 0; j--)
+        for (int j = static_cast<int>(bullets.size()) - 1; j >= 0; j--)
         {
             if (enemies[i].getGlobalBounds().intersects(
                 bullets[j].getGlobalBounds()))
             {
+                // Remove enemy
                 enemies.erase(enemies.begin() + i);
+
+                // Remove bullet
                 bullets.erase(bullets.begin() + j);
 
+                // Increase score
                 score++;
 
-                window.setTitle("Space Shooter | Score: " +
-                    std::to_string(score));
+                window.setTitle(
+                    "Space Shooter | Score: " + std::to_string(score)
+                );
 
                 break;
             }
@@ -152,6 +181,7 @@ void Game::update(float deltaTime)
     }
 }
 
+// SHOOT BULLETS
 void Game::shoot()
 {
     sf::RectangleShape bullet;
@@ -160,38 +190,55 @@ void Game::shoot()
     bullet.setFillColor(sf::Color::Yellow);
 
     bullet.setPosition(
-        player.getPosition().x + 22,
+        player.getPosition().x + player.getGlobalBounds().width / 2 - 3,
         player.getPosition().y
     );
 
     bullets.push_back(bullet);
 }
 
+// SPAWN ENEMIES
 void Game::spawnEnemy()
 {
-    sf::RectangleShape enemy;
+    sf::Sprite enemy;
 
-    enemy.setSize(sf::Vector2f(35, 35));
-    enemy.setFillColor(sf::Color::Red);
+    enemy.setTexture(enemyTexture);
 
-    int x = rand() % 765;
+    enemy.setScale(
+        40.0f / enemyTexture.getSize().x,
+        40.0f / enemyTexture.getSize().y
+    );
 
-    enemy.setPosition(x, 0);
+    int maxX = static_cast<int>(
+        800 - enemy.getGlobalBounds().width
+        );
+
+    int x = std::rand() % (maxX + 1);
+
+    enemy.setPosition(static_cast<float>(x), 0);
 
     enemies.push_back(enemy);
 }
 
+// DRAW EVERYTHING
 void Game::draw()
 {
     window.clear(sf::Color(10, 10, 30));
 
+    // Draw player
     window.draw(player);
 
+    // Draw bullets
     for (auto& bullet : bullets)
+    {
         window.draw(bullet);
+    }
 
+    // Draw enemies
     for (auto& enemy : enemies)
+    {
         window.draw(enemy);
+    }
 
     window.display();
 }

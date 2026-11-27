@@ -3,5 +3,5 @@
     <Platform Name="x64" />
     <Platform Name="x86" />
   </Configurations>
-  <Project Path="space_shooter/space_shooter.vcxproj" />
+  <Project Path="space_shooter/space_shooter.vcxproj" Id="633e4506-2b42-41d7-87ad-dd469548c605" />
 </Solution>
